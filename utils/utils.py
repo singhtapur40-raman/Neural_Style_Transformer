@@ -25,15 +25,19 @@ class ImageFolderDataset(Dataset):
         return img 
     
 def get_transform(size, crop_img, final_size):
+
     transform_list = []
+
     if size > 0:
         transform_list.append(transforms.Resize(size))
+
     if crop_img:
         transform_list.append(transforms.RandomCrop(final_size))
     else:
         transform_list.append(transforms.Resize(final_size))
 
     transform_list.append(transforms.ToTensor())
+    
     return transform_list.Compose(transform_list)
 
 
