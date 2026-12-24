@@ -36,7 +36,7 @@ def main():
             args_file.write(f'{key}: {value}\n')
 
     content_transform = get_transform(args.content_size, args.crop_image, args.final_size)
-    content_dataset= ImageFolderDataset(args.content_dir, content_transform)
+    content_dataset = ImageFolderDataset(args.content_dir, content_transform)
 
     style_transform = get_transform(args.style_size, args.crop_image, args.final_size)
     style_dataset = ImageFolderDataset(args.style_dir, style_transform)
