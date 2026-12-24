@@ -37,8 +37,8 @@ def get_transform(size, crop_img, final_size):
         transform_list.append(transforms.Resize(final_size))
 
     transform_list.append(transforms.ToTensor())
-    
-    return transform_list.Compose(transform_list)
+
+    return transforms.Compose(transform_list)
 
 
 

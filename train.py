@@ -14,10 +14,11 @@ def parse_arguments():
     parser.add_argument('--vgg', type=str, default='/Users/tapursingh/Desktop/major projects/Neural_Style_Transformer/vgg_normalised.pth',
                         help='Location of pre-trained VGG model')
     parser.add_argument('--experiment', type=str, default='experiment1', help='Name of experiment')
-    parser.add_argument('--final_size', type=int, default=512, help='Final size of the image')
-    parser.add_argument('--content_size', type=int, default=256, help='Size of the content image')
-    parser.add_argument('--style_size', type=int , default=256, help='Size of the style image')
+    parser.add_argument('--final_size', type=int, default=256, help='Final size of the image')
+    parser.add_argument('--content_size', type=int, default=512, help='Size of the content image')
+    parser.add_argument('--style_size', type=int , default=512, help='Size of the style image')
     parser.add_argument('--crop_image', action='store_true', default=True, help='Whether to crop the image or not')
+    parser.add_argument('--batch_size', type=int, default=4, help='Batch size for the dataloader')
 
 
     return parser.parse_args()
@@ -43,6 +44,13 @@ def main():
 
     content_dataloader = DataLoader(content_dataset, batch_size=args.batch_size, shuffle=True, pin_memory=True, drop_last=True)
     style_dataloader = DataLoader(style_dataset, batch_size=args.batch_size, shuffle=True, pin_memory=True, drop_last=True)
+
+    print('Number of batches in content dataset :', len(content_dataloader))
+    print('Number of batches in style dataset :', len(style_dataloader))
+
+    for batch in style_dataloader:
+        print(f'Batch size : {batch.shape}')
+
 
 
 
