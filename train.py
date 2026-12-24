@@ -3,6 +3,8 @@ import torch
 from torch.utils.data import DataLoader
 from pathlib import Path
 from utils.utils import *
+from utils.models import *
+import torch.optim as optim
 
 def parse_arguments():
     parser = argparse.ArgumentParser()
@@ -19,6 +21,8 @@ def parse_arguments():
     parser.add_argument('--style_size', type=int , default=512, help='Size of the style image')
     parser.add_argument('--crop_image', action='store_true', default=True, help='Whether to crop the image or not')
     parser.add_argument('--batch_size', type=int, default=4, help='Batch size for the dataloader')
+    parser.add_argument('--lr', type=float, default=1e-4, help='Learning rate for the optimizer')
+    parser.add_argument('--lr_decay', type=float, default=5e-5, help='Learning rate decay')
 
 
     return parser.parse_args()
@@ -48,10 +52,12 @@ def main():
     print('Number of batches in content dataset :', len(content_dataloader))
     print('Number of batches in style dataset :', len(style_dataloader))
 
-    for batch in style_dataloader:
-        print(f'Batch size : {batch.shape}')
+    encoder = VGGEncoder(args.vgg).to(device)
+    decoder = Decoder().to(device)
 
+    optimizer = optim.Adam(decoder.parameters(), lr=args.lr)
 
+    scheduler = optim.lr_scheduler.LambdaLR(optimizer, lr_lambda=lambda epoch: 1.0 / (1.0 + args.lr_decay * epoch))
 
 
 
