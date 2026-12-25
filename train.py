@@ -5,6 +5,8 @@ from pathlib import Path
 from utils.utils import *
 from utils.models import *
 import torch.optim as optim
+from tqdm import tqdm
+
 
 def parse_arguments():
     parser = argparse.ArgumentParser()
@@ -23,7 +25,10 @@ def parse_arguments():
     parser.add_argument('--batch_size', type=int, default=4, help='Batch size for the dataloader')
     parser.add_argument('--lr', type=float, default=1e-4, help='Learning rate for the optimizer')
     parser.add_argument('--lr_decay', type=float, default=5e-5, help='Learning rate decay')
-
+    parser.add_argument('--epochs', type=int, default=1, help='Epochs for training loop')
+    parser.add_argument('--c_weight', type=float, default=1.0, help='Weight for Content Loss')
+    parser.add_argument('--s_weight', type=float, default=10.0, help='Weight for Style Loss')
+    parser.add_argument('--log_interval', type=int, default=1, help='Log interval in Epoch training')
 
     return parser.parse_args()
 
@@ -59,13 +64,77 @@ def main():
 
     scheduler = optim.lr_scheduler.LambdaLR(optimizer, lr_lambda=lambda epoch: 1.0 / (1.0 + args.lr_decay * epoch))
 
+    mse_loss = torch.nn.MSELoss()
 
+    encoder.eval()
 
+    running_loss = None 
+    running_closs = None
+    running_sloss = None
 
+    for epoch in range(args.epochs):
 
+        progress_bar = tqdm(zip(content_dataloader, style_dataloader), 
+                            total=min(len(content_dataloader), len(style_dataloader)))
+        
+        running_loss = 0
+        running_closs = 0
+        running_sloss = 0
+        
+        for content_batch , style_batch in progress_bar:
 
+            content_batch = content_batch.to(device)
+            style_batch = style_batch.to(device)
 
+            #Passing the batches of images through the encoder to get the fetaures
+            c_features = encoder(content_batch)
+            s_features = encoder(style_batch)
 
+            #Need only last output from encoder for AdaIN 
+            t = adaptive_instance_normalization(c_features[-1], s_features[-1])
+
+            # print('Type :', type(t))
+            # print('Shape :', t.shape)
+
+            #Generated Image as Output
+            g = decoder(t)
+
+            g_features = encoder(g)
+
+            c_loss = mse_loss(g_features[-1], t) * args.c_weight
+
+            s_loss = 0
+            for g_f, s_f in zip(g_features, s_features):
+                g_mean, g_std = calc_mean_std(g_f)
+                s_mean, s_std = calc_mean_std(s_f)
+                s_loss += mse_loss(g_mean, s_mean) + mse_loss(g_std, s_std)
+
+            s_loss = s_loss * args.s_weight
+
+            loss = c_loss + s_loss
+
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
+
+            progress_bar.set_description(f'Loss:{loss.item():4f}, Content-Loss:{c_loss.item():4f}, Style-Loss:{s_loss.item():4f}')
+
+            running_loss += loss.item()
+            running_closs += c_loss.item()
+            running_sloss += s_loss.item()
+
+        scheduler.step()
+
+        num_batches = min(len(content_dataloader), len(style_dataloader))
+
+        running_loss /= num_batches
+        running_closs /= num_batches
+        running_sloss /= num_batches
+
+        if (epoch+1) % args.log_interval == 0:
+            tqdm.write(f'EPOCH {epoch+1} ->  Overall-loss:{running_loss:4f}, Content-loss:{running_closs:4f}, Style-loss:{running_sloss:4f}')
+
+        
 
 if __name__ == '__main__':
     main()
