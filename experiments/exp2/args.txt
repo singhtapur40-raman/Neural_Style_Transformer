@@ -1,4 +1,0 @@
-content_dir: /Users/tapursingh/Desktop/major projects/Neural_Style_Transformer/content_data
-style_dir: /Users/tapursingh/Desktop/major projects/Neural_Style_Transformer/style_data
-vgg: /Users/tapursingh/Desktop/major projects/Neural_Style_Transformer/vgg_normalised.pth
-experiment: exp2
