@@ -6,6 +6,7 @@ from utils.utils import *
 from utils.models import *
 import torch.optim as optim
 from tqdm import tqdm
+from torchvision.utils import save_image
 
 
 def parse_arguments():
@@ -18,17 +19,36 @@ def parse_arguments():
     parser.add_argument('--vgg', type=str, default='/Users/tapursingh/Desktop/major projects/Neural_Style_Transformer/vgg_normalised.pth',
                         help='Location of pre-trained VGG model')
     parser.add_argument('--experiment', type=str, default='experiment1', help='Name of experiment')
+
     parser.add_argument('--final_size', type=int, default=256, help='Final size of the image')
+
     parser.add_argument('--content_size', type=int, default=512, help='Size of the content image')
+
     parser.add_argument('--style_size', type=int , default=512, help='Size of the style image')
+
     parser.add_argument('--crop_image', action='store_true', default=True, help='Whether to crop the image or not')
+
     parser.add_argument('--batch_size', type=int, default=4, help='Batch size for the dataloader')
+
     parser.add_argument('--lr', type=float, default=1e-4, help='Learning rate for the optimizer')
+
     parser.add_argument('--lr_decay', type=float, default=5e-5, help='Learning rate decay')
+
     parser.add_argument('--epochs', type=int, default=1, help='Epochs for training loop')
+
     parser.add_argument('--c_weight', type=float, default=1.0, help='Weight for Content Loss')
+
     parser.add_argument('--s_weight', type=float, default=10.0, help='Weight for Style Loss')
+
     parser.add_argument('--log_interval', type=int, default=1, help='Log interval in Epoch training')
+
+    parser.add_argument('--save_interval', type=int, default=2, help='Save interval of model')
+
+    parser.add_argument('--resume', action='store_true', default=False, help='Resume training')
+
+    parser.add_argument('--decoder_path', type=str, default=None, help='Path to decoder checkpoint')
+
+    parser.add_argument('--optimizer_path', type=str, default=None, help='Path to optimizer checkpoint')
 
     return parser.parse_args()
 
@@ -63,6 +83,16 @@ def main():
     optimizer = optim.Adam(decoder.parameters(), lr=args.lr)
 
     scheduler = optim.lr_scheduler.LambdaLR(optimizer, lr_lambda=lambda epoch: 1.0 / (1.0 + args.lr_decay * epoch))
+
+    if args.resume:
+        decoder.load_state_dict(torch.load(args.decoder_path))
+        optimizer.load_state_dict(torch.load(args.optimizer_path))
+
+
+
+
+
+    print('Training...')
 
     mse_loss = torch.nn.MSELoss()
 
@@ -134,7 +164,14 @@ def main():
         if (epoch+1) % args.log_interval == 0:
             tqdm.write(f'EPOCH {epoch+1} ->  Overall-loss:{running_loss:4f}, Content-loss:{running_closs:4f}, Style-loss:{running_sloss:4f}')
 
-        
+        if (epoch+1) % args.save_interval == 0:
+            torch.save(decoder.state_dict(), save_dir / f'Decoder {epoch+1}.pth')
+            torch.save(optimizer.state_dict(), save_dir / f'Optimizer {epoch+1}.pth')
+
+            with torch.no_grad():
+                output = torch.cat([content_batch, style_batch, g], dim=0)
+                save_image(output, save_dir / f'Output_{epoch+1}.png', nrow=args.batch_size)
+
 
 if __name__ == '__main__':
     main()
