@@ -17,7 +17,7 @@ class ImageFolderDataset(Dataset):
     
     def __getitem__(self, idx):
         img_path = os.path.join(self.path, self.files[idx])
-        img = Image.open(img_path)
+        img = Image.open(img_path).convert('RGB')
 
         if self.transform:
             img = self.transform(img)
